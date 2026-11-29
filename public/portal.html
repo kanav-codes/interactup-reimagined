@@ -1,18 +1,18 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>InteractUp Portal</title>
 <style>
-:root{color-scheme:dark;--c:#1a1033;--f:#0e0a1f;--s:#ffd166;--t:#f6f1ff;--m:#b8aedb;--l:#3a2d66;--r:#ff6b6b}
+:root{color-scheme:dark;--c:#1a1033;--f:#0e0a1f;--s:#ffd166;--t:#f6f1ff;--m:#b8aedb;--l:#3a2d66}
 body{margin:0;background:var(--f);color:var(--t);font:16px/1.55 system-ui,sans-serif;padding:24px 5vw}
 h1,h2{margin:.2em 0 .4em}section{background:var(--c);border:1px solid var(--l);border-radius:16px;padding:20px;margin:0 0 20px;max-width:720px}
-input{width:100%;margin:4px 0 10px;padding:10px;border-radius:8px;border:2px solid var(--l);background:var(--f);color:var(--t);font:inherit}
-button{background:var(--s);color:#1a1033;border:0;border-radius:999px;padding:10px 20px;font:700 1rem system-ui;cursor:pointer}button.g{background:none;color:var(--t);border:2px solid var(--m)}
+input{width:100%;box-sizing:border-box;margin:4px 0 10px;padding:10px;border-radius:8px;border:2px solid var(--l);background:var(--f);color:var(--t);font:inherit}
+button{background:var(--s);color:#1a1033;border:0;border-radius:999px;padding:10px 20px;font:700 1rem system-ui;cursor:pointer}button.g{background:none;color:var(--t);border:2px solid var(--m)}button:disabled{opacity:.5;cursor:not-allowed}
 .msg{color:var(--m);min-height:1.4em}li{margin:4px 0}[hidden]{display:none!important}:focus-visible{outline:3px solid var(--s)}
 </style></head><body>
 <h1>InteractUp portal</h1><p><a style="color:var(--s)" href="index.html">Back to the main site</a></p>
-<section><h2>Verify a certificate</h2><label>Certificate ID<input id="cid" maxlength="40"></label><button id="vb">Verify</button><p class="msg" id="vr" role="status"></p></section>
+<section><h2>Verify a certificate</h2><label>Certificate ID<input id="cid" maxlength="40"></label><button id="vb" disabled>Verify</button><p class="msg" id="vr" role="status"></p></section>
 <section id="login"><h2>Committee sign in</h2><label>Email<input id="em" type="email" autocomplete="username"></label><label>Password<input id="pw" type="password" autocomplete="current-password"></label>
-<button id="li">Sign in</button> <button class="g" id="fp">Reset password</button><p class="msg" id="lm" role="alert"></p></section>
+<button id="li" disabled>Sign in</button> <button class="g" id="fp" disabled>Reset password</button><p class="msg" id="lm" role="alert">Connecting to portal...</p></section>
 <div id="app" hidden>
 <section><h2 id="hi"></h2><button class="g" id="lo">Sign out</button></section>
 <section><h2>Leaderboard</h2><ol id="lb"></ol></section>
@@ -24,85 +24,85 @@ button{background:var(--s);color:#1a1033;border:0;border-radius:999px;padding:10
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut,sendPasswordResetEmail} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import {getFirestore,collection,query,orderBy,limit,where,getDocs,doc,getDoc,setDoc,addDoc,writeBatch,increment,serverTimestamp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-
-// Keep firebase-config.js out of Git. See README for local setup and deployment.
-let firebaseConfig;
-try {
-  const configModule = await import('./firebase-config.js');
-  firebaseConfig = configModule.firebaseConfig;
-  if (!firebaseConfig?.apiKey || !firebaseConfig?.authDomain || !firebaseConfig?.projectId) {
-    throw new Error('Firebase configuration is incomplete.');
-  }
-} catch (error) {
-  console.error('Firebase configuration could not be loaded:', error);
-  document.querySelector('#lm').textContent =
-    'Portal configuration is missing. Please contact the site administrator.';
-  document.querySelector('#vb').disabled = true;
-  document.querySelector('#li').disabled = true;
-  document.querySelector('#fp').disabled = true;
-  throw error;
-}
-
-const app=initializeApp(firebaseConfig);
-const auth=getAuth(app),db=getFirestore(app);
 const $=s=>document.querySelector(s),li=t=>{const e=document.createElement('li');e.textContent=t;return e};
+let auth,db;
 const now=()=>serverTimestamp(),need=(c,m)=>{if(!c)throw new Error(m)},me=()=>auth.currentUser.uid;
 const aud=(b,a,t)=>b.set(doc(collection(db,'auditLog')),{actor:me(),action:a,target:t,at:now()});
 const tier=t=>t<=10?'2x, Normal Active':t<=15?'3x, Advisory Watch':t<=31?'4x, Strict Probation':'32+, conduct review';
-$('#vb').onclick=async()=>{const id=$('#cid').value.trim();if(!/^[A-Za-z0-9-]{6,40}$/.test(id)){$('#vr').textContent='Enter a valid certificate ID.';return}
- $('#vr').textContent='Checking...';try{const s=await getDoc(doc(db,'certificates',id));if(!s.exists()){$('#vr').textContent='No certificate found for that ID.';return}
- const d=s.data();$('#vr').textContent=`${d.holderName}: ${d.achievement} (${d.level}), issued ${d.issuedAt?.toDate?.().toISOString().slice(0,10)||'n/a'}. Status: ${d.status}.`}catch(e){console.error(e);$('#vr').textContent='Unable to verify this certificate. Please try again.'}};
-$('#li').onclick=async()=>{try{await signInWithEmailAndPassword(auth,$('#em').value,$('#pw').value);$('#lm').textContent=''}catch(e){$('#lm').textContent='Email or password is incorrect.'}};
-$('#fp').onclick=async()=>{try{await sendPasswordResetEmail(auth,$('#em').value)}catch(e){}$('#lm').textContent='If that email has an account, a reset link is on its way.'};
-$('#lo').onclick=()=>signOut(auth);
-const act={
- async setUserRole(d){need(['member','admin'].includes(d.role),'Role must be member or admin.');const b=writeBatch(db);b.set(doc(db,'roles',d.uid),{role:d.role});
-  const u=await getDoc(doc(db,'users',d.uid));b.set(doc(db,'users',d.uid),u.exists()?{name:d.name}:{name:d.name,demeritTotal:0},{merge:true});
-  const l=await getDoc(doc(db,'publicLeaderboard',d.uid));if(!l.exists())b.set(doc(db,'publicLeaderboard',d.uid),{displayName:d.name,totalAppreciation:0});
-  aud(b,'setUserRole',d.uid);await b.commit();return 'Role saved.'},
- async awardPoints(d){need(Number.isInteger(d.points)&&d.points>=1&&d.points<=500,'Points must be 1 to 500.');const b=writeBatch(db);
-  b.update(doc(db,'publicLeaderboard',d.uid),{totalAppreciation:increment(d.points)});
-  b.set(doc(collection(db,'citations')),{uid:d.uid,points:d.points,reason:d.reason,issuedBy:me(),createdAt:now()});aud(b,'awardPoints',d.uid);await b.commit();return 'Points awarded.'},
- async issueDemerit(d){need(Number.isInteger(d.points)&&d.points>=1&&d.points<=10,'Points must be 1 to 10.');const s=await getDoc(doc(db,'users',d.uid));need(s.exists(),'User not found.');
-  const t=(s.data().demeritTotal||0)+d.points,b=writeBatch(db);b.update(doc(db,'users',d.uid),{demeritTotal:t});
-  b.set(doc(collection(db,'demerits')),{uid:d.uid,points:d.points,reason:d.reason,issuedBy:me(),createdAt:now()});aud(b,'issueDemerit',d.uid);await b.commit();return `Total ${t}: ${tier(t)}.`},
- async issueWarning(d){await addDoc(collection(db,'warnings'),{uid:d.uid,category:d.category,message:d.message,createdAt:now()});return 'Warning issued.'},
- async upsertEvent(d){need(/^https:\/\//.test(d.registrationUrl),'Link must start with https://');await setDoc(doc(collection(db,'events')),{title:d.title,status:d.status,description:d.description,registrationUrl:d.registrationUrl,updatedAt:now()});return 'Event published.'},
- async submitPeerReview(d){need(Number.isInteger(d.rating)&&d.rating>=1&&d.rating<=5,'Stars must be 1 to 5.');await addDoc(collection(db,'peerReviews'),{reviewerUid:me(),target:d.target,project:d.project,rating:d.rating,feedback:d.feedback,createdAt:now()});return 'Review sent.'},
- async requestOfferLetter(d){await setDoc(doc(db,'offerRequests',me()),{uid:me(),email:d.email,status:'requested',createdAt:now()});return 'Request logged.'}};
-const F=[['setUserRole','Add member or set role',[['uid','User UID (from Firebase Authentication)'],['name','Display name'],['role','Role: member or admin']]],
- ['awardPoints','Award appreciation points',[['uid','Member UID'],['points','Points (1-500)'],['reason','Citation']]],
- ['issueDemerit','Issue demerit',[['uid','Member UID'],['points','Points (1-10)'],['reason','Reason']]],
- ['issueWarning','Issue warning',[['uid','Member UID'],['category','Category'],['message','Message']]],
- ['upsertEvent','Publish an event',[['title','Title'],['status','Status badge, e.g. Open'],['description','Short description'],['registrationUrl','Registration link (https://)']]],
- ['submitPeerReview','Rate a teammate (private, admin only sees it)',[['target','Teammate name'],['project','Project worked on'],['rating','Stars 1-5'],['feedback','Feedback (10+ characters)']],1],
- ['requestOfferLetter','Request your offer letter',[['email','Your official email']],1]];
-F.forEach(([fn,title,fs,mem])=>{const f=document.createElement('form'),h=document.createElement('h3');h.textContent=title;f.append(h);
- fs.forEach(([k,l])=>{const lb=document.createElement('label'),i=document.createElement('input');lb.textContent=l;i.name=k;i.required=true;lb.append(i);f.append(lb)});
- const b=document.createElement('button');b.textContent='Run';const m=document.createElement('p');m.className='msg';m.setAttribute('role','status');f.append(b,m);
- f.onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(f));['points','rating'].forEach(k=>{if(d[k])d[k]=Number(d[k])});m.textContent='Working...';
-  try{m.textContent=await act[fn](d);f.reset()}catch(x){m.textContent=x.code==='permission-denied'?'Not allowed for your role.':x.message}};
- (mem?$('#mforms'):$('#forms')).append(f)});
-onAuthStateChanged(auth,async u=>{
- $('#login').hidden=!!u;$('#app').hidden=!u;if(!u)return;
- try {
-  const rs=await getDoc(doc(db,'roles',u.uid)),role=rs.exists()?rs.data().role:null;
-  $('#hi').textContent='Signed in as '+u.email+(role?' ('+role+')':'');
-  if(!role){$('#st').textContent='Your account has no role yet. Ask an admin to assign one.';return}
-  $('#adm').hidden=role!=='admin';
-  const lb=await getDocs(query(collection(db,'publicLeaderboard'),orderBy('totalAppreciation','desc'),limit(50)));
-  $('#lb').replaceChildren(...lb.docs.map(d=>li(`${d.data().displayName}: ${d.data().totalAppreciation} pts`)));
-  const me2=await getDoc(doc(db,'users',u.uid));$('#st').textContent=me2.exists()?`Demerit total: ${me2.data().demeritTotal||0}`:'No standing record yet.';
-  const w=await getDocs(query(collection(db,'warnings'),where('uid','==',u.uid)));
-  $('#wl').replaceChildren(...(w.empty?[li('No warnings.')]:w.docs.map(d=>li(`${d.data().category}: ${d.data().message}`))));
-  if(role==='admin'){
-   const pr=await getDocs(query(collection(db,'peerReviews'),orderBy('createdAt','desc'),limit(50)));$('#prl').replaceChildren(...(pr.empty?[li('None yet.')]:pr.docs.map(d=>{const x=d.data();return li(`${x.target} (${x.project}): ${x.rating}/5, ${x.feedback}`)})));
-   const ol=await getDocs(query(collection(db,'offerRequests'),limit(50)));$('#olr').replaceChildren(...(ol.empty?[li('None yet.')]:ol.docs.map(d=>li(`${d.data().email}: ${d.data().status}`))));
-   const q=await getDocs(query(collection(db,'enquiries'),orderBy('createdAt','desc'),limit(50)));
-   $('#enq').replaceChildren(...(q.empty?[li('No enquiries yet.')]:q.docs.map(d=>{const x=d.data();return li(`${x.name} (${x.email}), ${x.type}: ${x.message}`)})))}
- } catch(error) {
-  console.error('Portal data load failed:',error);
-  $('#st').textContent='Could not load portal data. Check Firebase permissions and network connection.';
- }
-});
+
+async function init(){
+  try{
+    const response=await fetch('/api/firebase-config',{headers:{Accept:'application/json'},cache:'no-store'});
+    if(!response.ok)throw new Error(`Config endpoint HTTP ${response.status}`);
+    const config=await response.json();
+    if(!config.apiKey||!config.authDomain||!config.projectId)throw new Error('Firebase config is incomplete.');
+    const app=initializeApp(config);auth=getAuth(app);db=getFirestore(app);
+    $('#lm').textContent='';$('#vb').disabled=$('#li').disabled=$('#fp').disabled=false;
+    startPortal();
+  }catch(error){
+    console.error('Firebase initialization failed:',error);
+    $('#lm').textContent='Portal configuration could not be loaded. Check Vercel Environment Variables and redeploy.';
+    $('#vr').textContent='Certificate verification is temporarily unavailable.';
+  }
+}
+function startPortal(){
+  $('#vb').onclick=async()=>{const id=$('#cid').value.trim();if(!/^[A-Za-z0-9-]{6,40}$/.test(id)){$('#vr').textContent='Enter a valid certificate ID.';return}
+    $('#vr').textContent='Checking...';try{const s=await getDoc(doc(db,'certificates',id));if(!s.exists()){$('#vr').textContent='No certificate found for that ID.';return}
+      const d=s.data();$('#vr').textContent=`${d.holderName}: ${d.achievement} (${d.level}), issued ${d.issuedAt?.toDate?.().toISOString().slice(0,10)||'n/a'}. Status: ${d.status}.`;
+    }catch(e){console.error(e);$('#vr').textContent='Unable to verify this certificate. Check Firestore rules and try again.'}};
+  $('#li').onclick=async()=>{try{await signInWithEmailAndPassword(auth,$('#em').value,$('#pw').value);$('#lm').textContent=''}catch(e){console.error(e);$('#lm').textContent='Email or password is incorrect, or sign-in is not enabled.'}};
+  $('#fp').onclick=async()=>{try{await sendPasswordResetEmail(auth,$('#em').value)}catch(e){console.error(e)}$('#lm').textContent='If that email has an account, a reset link is on its way.'};
+  $('#lo').onclick=()=>signOut(auth);
+  const act={
+    async setUserRole(d){need(['member','admin'].includes(d.role),'Role must be member or admin.');const b=writeBatch(db);b.set(doc(db,'roles',d.uid),{role:d.role});
+      const u=await getDoc(doc(db,'users',d.uid));b.set(doc(db,'users',d.uid),u.exists()?{name:d.name}:{name:d.name,demeritTotal:0},{merge:true});
+      const l=await getDoc(doc(db,'publicLeaderboard',d.uid));if(!l.exists())b.set(doc(db,'publicLeaderboard',d.uid),{displayName:d.name,totalAppreciation:0});
+      aud(b,'setUserRole',d.uid);await b.commit();return 'Role saved.'},
+    async awardPoints(d){need(Number.isInteger(d.points)&&d.points>=1&&d.points<=500,'Points must be 1 to 500.');const b=writeBatch(db);
+      b.update(doc(db,'publicLeaderboard',d.uid),{totalAppreciation:increment(d.points)});
+      b.set(doc(collection(db,'citations')),{uid:d.uid,points:d.points,reason:d.reason,issuedBy:me(),createdAt:now()});aud(b,'awardPoints',d.uid);await b.commit();return 'Points awarded.'},
+    async issueDemerit(d){need(Number.isInteger(d.points)&&d.points>=1&&d.points<=10,'Points must be 1 to 10.');const s=await getDoc(doc(db,'users',d.uid));need(s.exists(),'User not found.');
+      const t=(s.data().demeritTotal||0)+d.points,b=writeBatch(db);b.update(doc(db,'users',d.uid),{demeritTotal:t});
+      b.set(doc(collection(db,'demerits')),{uid:d.uid,points:d.points,reason:d.reason,issuedBy:me(),createdAt:now()});aud(b,'issueDemerit',d.uid);await b.commit();return `Total ${t}: ${tier(t)}.`},
+    async issueWarning(d){await addDoc(collection(db,'warnings'),{uid:d.uid,category:d.category,message:d.message,createdAt:now()});return 'Warning issued.'},
+    async upsertEvent(d){need(/^https:\/\//.test(d.registrationUrl),'Link must start with https://');await setDoc(doc(collection(db,'events')),{title:d.title,status:d.status,description:d.description,registrationUrl:d.registrationUrl,updatedAt:now()});return 'Event published.'},
+    async submitPeerReview(d){need(Number.isInteger(d.rating)&&d.rating>=1&&d.rating<=5,'Stars must be 1 to 5.');await addDoc(collection(db,'peerReviews'),{reviewerUid:me(),target:d.target,project:d.project,rating:d.rating,feedback:d.feedback,createdAt:now()});return 'Review sent.'},
+    async requestOfferLetter(d){await setDoc(doc(db,'offerRequests',me()),{uid:me(),email:d.email,status:'requested',createdAt:now()});return 'Request logged.'}
+  };
+  const F=[
+    ['setUserRole','Add member or set role',[['uid','User UID (from Firebase Authentication)'],['name','Display name'],['role','Role: member or admin']]],
+    ['awardPoints','Award appreciation points',[['uid','Member UID'],['points','Points (1-500)'],['reason','Citation']]],
+    ['issueDemerit','Issue demerit',[['uid','Member UID'],['points','Points (1-10)'],['reason','Reason']]],
+    ['issueWarning','Issue warning',[['uid','User UID'],['category','Category'],['message','Message']]],
+    ['upsertEvent','Publish an event',[['title','Title'],['status','Status badge, e.g. Open'],['description','Short description'],['registrationUrl','Registration link (https://)']]],
+    ['submitPeerReview','Rate a teammate (private, admin only sees it)',[['target','Teammate name'],['project','Project worked on'],['rating','Stars 1-5'],['feedback','Feedback (10+ characters)']],1],
+    ['requestOfferLetter','Request your offer letter',[['email','Your official email']],1]
+  ];
+  F.forEach(([fn,title,fields,memberOnly])=>{const f=document.createElement('form'),h=document.createElement('h3');h.textContent=title;f.append(h);
+    fields.forEach(([k,label])=>{const lb=document.createElement('label'),i=document.createElement('input');lb.textContent=label;i.name=k;i.required=true;lb.append(i);f.append(lb)});
+    const b=document.createElement('button');b.textContent='Run';const m=document.createElement('p');m.className='msg';m.setAttribute('role','status');f.append(b,m);
+    f.onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(f));['points','rating'].forEach(k=>{if(d[k])d[k]=Number(d[k])});m.textContent='Working...';
+      try{m.textContent=await act[fn](d);f.reset()}catch(x){console.error(x);m.textContent=x.code==='permission-denied'?'Not allowed for your role.':x.message}};
+    (memberOnly?$('#mforms'):$('#forms')).append(f)});
+  onAuthStateChanged(auth,async u=>{
+    $('#login').hidden=!!u;$('#app').hidden=!u;if(!u)return;
+    try{
+      const rs=await getDoc(doc(db,'roles',u.uid)),role=rs.exists()?rs.data().role:null;
+      $('#hi').textContent='Signed in as '+u.email+(role?' ('+role+')':'');
+      if(!role){$('#st').textContent='Your account has no role yet. Ask an admin to assign one.';return}
+      $('#adm').hidden=role!=='admin';
+      const lb=await getDocs(query(collection(db,'publicLeaderboard'),orderBy('totalAppreciation','desc'),limit(50)));
+      $('#lb').replaceChildren(...lb.docs.map(d=>li(`${d.data().displayName}: ${d.data().totalAppreciation} pts`)));
+      const me2=await getDoc(doc(db,'users',u.uid));$('#st').textContent=me2.exists()?`Demerit total: ${me2.data().demeritTotal||0}`:'No standing record yet.';
+      const w=await getDocs(query(collection(db,'warnings'),where('uid','==',u.uid)));
+      $('#wl').replaceChildren(...(w.empty?[li('No warnings.')]:w.docs.map(d=>li(`${d.data().category}: ${d.data().message}`))));
+      if(role==='admin'){
+        const pr=await getDocs(query(collection(db,'peerReviews'),orderBy('createdAt','desc'),limit(50)));$('#prl').replaceChildren(...(pr.empty?[li('None yet.')]:pr.docs.map(d=>{const x=d.data();return li(`${x.target} (${x.project}): ${x.rating}/5, ${x.feedback}`)})));
+        const ol=await getDocs(query(collection(db,'offerRequests'),limit(50)));$('#olr').replaceChildren(...(ol.empty?[li('None yet.')]:ol.docs.map(d=>li(`${d.data().email}: ${d.data().status}`))));
+        const q=await getDocs(query(collection(db,'enquiries'),orderBy('createdAt','desc'),limit(50)));$('#enq').replaceChildren(...(q.empty?[li('No enquiries yet.')]:q.docs.map(d=>{const x=d.data();return li(`${x.name} (${x.email}), ${x.type}: ${x.message}`)})));
+      }
+    }catch(e){console.error('Portal data load failed:',e);$('#st').textContent='Could not load portal data. Check Firestore permissions and network connection.'}
+  });
+}
+init();
 </script></body></html>
