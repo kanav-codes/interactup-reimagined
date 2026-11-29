@@ -24,8 +24,26 @@ button{background:var(--s);color:#1a1033;border:0;border-radius:999px;padding:10
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut,sendPasswordResetEmail} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import {getFirestore,collection,query,orderBy,limit,where,getDocs,doc,getDoc,setDoc,addDoc,writeBatch,increment,serverTimestamp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-// Paste your Firebase web config (Project settings > General > Your apps). These values are not secrets.
-const app=initializeApp({apiKey:'AIzaSyDuL2gVC9x5gOK44esrvfksUUcRZzq0weY',authDomain:'interactup-alcaraz.firebaseapp.com',projectId:'interactup-alcaraz'});
+
+// Keep firebase-config.js out of Git. See README for local setup and deployment.
+let firebaseConfig;
+try {
+  const configModule = await import('./firebase-config.js');
+  firebaseConfig = configModule.firebaseConfig;
+  if (!firebaseConfig?.apiKey || !firebaseConfig?.authDomain || !firebaseConfig?.projectId) {
+    throw new Error('Firebase configuration is incomplete.');
+  }
+} catch (error) {
+  console.error('Firebase configuration could not be loaded:', error);
+  document.querySelector('#lm').textContent =
+    'Portal configuration is missing. Please contact the site administrator.';
+  document.querySelector('#vb').disabled = true;
+  document.querySelector('#li').disabled = true;
+  document.querySelector('#fp').disabled = true;
+  throw error;
+}
+
+const app=initializeApp(firebaseConfig);
 const auth=getAuth(app),db=getFirestore(app);
 const $=s=>document.querySelector(s),li=t=>{const e=document.createElement('li');e.textContent=t;return e};
 const now=()=>serverTimestamp(),need=(c,m)=>{if(!c)throw new Error(m)},me=()=>auth.currentUser.uid;
@@ -33,7 +51,7 @@ const aud=(b,a,t)=>b.set(doc(collection(db,'auditLog')),{actor:me(),action:a,tar
 const tier=t=>t<=10?'2x, Normal Active':t<=15?'3x, Advisory Watch':t<=31?'4x, Strict Probation':'32+, conduct review';
 $('#vb').onclick=async()=>{const id=$('#cid').value.trim();if(!/^[A-Za-z0-9-]{6,40}$/.test(id)){$('#vr').textContent='Enter a valid certificate ID.';return}
  $('#vr').textContent='Checking...';try{const s=await getDoc(doc(db,'certificates',id));if(!s.exists()){$('#vr').textContent='No certificate found for that ID.';return}
- const d=s.data();$('#vr').textContent=`${d.holderName}: ${d.achievement} (${d.level}), issued ${d.issuedAt?.toDate?.().toISOString().slice(0,10)||'n/a'}. Status: ${d.status}.`}catch(e){$('#vr').textContent='No certificate found for that ID.'}};
+ const d=s.data();$('#vr').textContent=`${d.holderName}: ${d.achievement} (${d.level}), issued ${d.issuedAt?.toDate?.().toISOString().slice(0,10)||'n/a'}. Status: ${d.status}.`}catch(e){console.error(e);$('#vr').textContent='Unable to verify this certificate. Please try again.'}};
 $('#li').onclick=async()=>{try{await signInWithEmailAndPassword(auth,$('#em').value,$('#pw').value);$('#lm').textContent=''}catch(e){$('#lm').textContent='Email or password is incorrect.'}};
 $('#fp').onclick=async()=>{try{await sendPasswordResetEmail(auth,$('#em').value)}catch(e){}$('#lm').textContent='If that email has an account, a reset link is on its way.'};
 $('#lo').onclick=()=>signOut(auth);
@@ -67,19 +85,24 @@ F.forEach(([fn,title,fs,mem])=>{const f=document.createElement('form'),h=documen
  (mem?$('#mforms'):$('#forms')).append(f)});
 onAuthStateChanged(auth,async u=>{
  $('#login').hidden=!!u;$('#app').hidden=!u;if(!u)return;
- const rs=await getDoc(doc(db,'roles',u.uid)),role=rs.exists()?rs.data().role:null;
- $('#hi').textContent='Signed in as '+u.email+(role?' ('+role+')':'');
- if(!role){$('#st').textContent='Your account has no role yet. Ask an admin to assign one.';return}
- $('#adm').hidden=role!=='admin';
- const lb=await getDocs(query(collection(db,'publicLeaderboard'),orderBy('totalAppreciation','desc'),limit(50)));
- $('#lb').replaceChildren(...lb.docs.map(d=>li(`${d.data().displayName}: ${d.data().totalAppreciation} pts`)));
- const me2=await getDoc(doc(db,'users',u.uid));$('#st').textContent=me2.exists()?`Demerit total: ${me2.data().demeritTotal||0}`:'No standing record yet.';
- const w=await getDocs(query(collection(db,'warnings'),where('uid','==',u.uid)));
- $('#wl').replaceChildren(...(w.empty?[li('No warnings.')]:w.docs.map(d=>li(`${d.data().category}: ${d.data().message}`))));
- if(role==='admin'){
-  const pr=await getDocs(query(collection(db,'peerReviews'),orderBy('createdAt','desc'),limit(50)));$('#prl').replaceChildren(...(pr.empty?[li('None yet.')]:pr.docs.map(d=>{const x=d.data();return li(`${x.target} (${x.project}): ${x.rating}/5, ${x.feedback}`)})));
-  const ol=await getDocs(query(collection(db,'offerRequests'),limit(50)));$('#olr').replaceChildren(...(ol.empty?[li('None yet.')]:ol.docs.map(d=>li(`${d.data().email}: ${d.data().status}`))));
-  const q=await getDocs(query(collection(db,'enquiries'),orderBy('createdAt','desc'),limit(50)));
-  $('#enq').replaceChildren(...(q.empty?[li('No enquiries yet.')]:q.docs.map(d=>{const x=d.data();return li(`${x.name} (${x.email}), ${x.type}: ${x.message}`)})))}
+ try {
+  const rs=await getDoc(doc(db,'roles',u.uid)),role=rs.exists()?rs.data().role:null;
+  $('#hi').textContent='Signed in as '+u.email+(role?' ('+role+')':'');
+  if(!role){$('#st').textContent='Your account has no role yet. Ask an admin to assign one.';return}
+  $('#adm').hidden=role!=='admin';
+  const lb=await getDocs(query(collection(db,'publicLeaderboard'),orderBy('totalAppreciation','desc'),limit(50)));
+  $('#lb').replaceChildren(...lb.docs.map(d=>li(`${d.data().displayName}: ${d.data().totalAppreciation} pts`)));
+  const me2=await getDoc(doc(db,'users',u.uid));$('#st').textContent=me2.exists()?`Demerit total: ${me2.data().demeritTotal||0}`:'No standing record yet.';
+  const w=await getDocs(query(collection(db,'warnings'),where('uid','==',u.uid)));
+  $('#wl').replaceChildren(...(w.empty?[li('No warnings.')]:w.docs.map(d=>li(`${d.data().category}: ${d.data().message}`))));
+  if(role==='admin'){
+   const pr=await getDocs(query(collection(db,'peerReviews'),orderBy('createdAt','desc'),limit(50)));$('#prl').replaceChildren(...(pr.empty?[li('None yet.')]:pr.docs.map(d=>{const x=d.data();return li(`${x.target} (${x.project}): ${x.rating}/5, ${x.feedback}`)})));
+   const ol=await getDocs(query(collection(db,'offerRequests'),limit(50)));$('#olr').replaceChildren(...(ol.empty?[li('None yet.')]:ol.docs.map(d=>li(`${d.data().email}: ${d.data().status}`))));
+   const q=await getDocs(query(collection(db,'enquiries'),orderBy('createdAt','desc'),limit(50)));
+   $('#enq').replaceChildren(...(q.empty?[li('No enquiries yet.')]:q.docs.map(d=>{const x=d.data();return li(`${x.name} (${x.email}), ${x.type}: ${x.message}`)})))}
+ } catch(error) {
+  console.error('Portal data load failed:',error);
+  $('#st').textContent='Could not load portal data. Check Firebase permissions and network connection.';
+ }
 });
 </script></body></html>
