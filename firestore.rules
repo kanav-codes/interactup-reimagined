@@ -1,0 +1,48 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signedIn() { return request.auth != null; }
+    function roleOf() {
+      return signedIn() && exists(/databases/$(db)/documents/roles/$(request.auth.uid))
+        ? get(/databases/$(db)/documents/roles/$(request.auth.uid)).data.role : 'none';
+    }
+    function isAdmin()  { return roleOf() == 'admin'; }
+    function isMember() { return roleOf() in ['member','admin']; }
+    function str(v, lo, hi) { return v is string && v.size() >= lo && v.size() <= hi; }
+    function mine(d) { return signedIn() && d.uid == request.auth.uid; }
+
+    match /roles/{u}   { allow read: if signedIn() && (request.auth.uid == u || isAdmin());
+                         allow write: if isAdmin() && request.resource.data.role in ['member','admin']; }
+    match /users/{u}   { allow read: if isAdmin() || (isMember() && request.auth.uid == u); allow write: if isAdmin(); }
+    match /publicLeaderboard/{u} { allow read: if isMember(); allow write: if isAdmin(); }
+    match /citations/{id} {
+      allow read: if isMember();
+      allow create: if isAdmin() && request.resource.data.points is int && request.resource.data.points >= 1 && request.resource.data.points <= 500 && request.resource.data.issuedBy == request.auth.uid;
+    }
+    match /demerits/{id} {
+      allow read: if isAdmin() || (isMember() && mine(resource.data));
+      allow create: if isAdmin() && request.resource.data.points is int && request.resource.data.points >= 1 && request.resource.data.points <= 10;
+    }
+    match /warnings/{id} { allow read: if isAdmin() || (isMember() && mine(resource.data)); allow create: if isAdmin(); }
+    match /events/{id}   { allow read: if true; allow write: if isAdmin(); }
+    match /enquiries/{id} {
+      allow read: if isAdmin();
+      allow create: if request.resource.data.keys().hasOnly(['type','name','org','email','message','status','createdAt'])
+        && str(request.resource.data.name, 2, 80) && str(request.resource.data.type, 1, 40) && str(request.resource.data.org, 0, 100)
+        && str(request.resource.data.email, 5, 120) && request.resource.data.email.matches('^[^@ ]+@[^@ ]+[.][^@ ]+$')
+        && str(request.resource.data.message, 10, 500) && request.resource.data.status == 'new' && request.resource.data.createdAt is timestamp;
+    }
+    match /certificates/{id} { allow get: if true; allow list: if false; allow write: if false; }
+    match /peerReviews/{id} {
+      allow read: if isAdmin() || (isMember() && resource.data.reviewerUid == request.auth.uid);
+      allow create: if isMember() && request.resource.data.reviewerUid == request.auth.uid && request.resource.data.rating is int
+        && request.resource.data.rating >= 1 && request.resource.data.rating <= 5 && str(request.resource.data.feedback, 10, 500);
+    }
+    match /offerRequests/{u} {
+      allow read: if isAdmin() || (signedIn() && request.auth.uid == u);
+      allow create, update: if isMember() && request.auth.uid == u && str(request.resource.data.email, 5, 120);
+    }
+    match /auditLog/{id} { allow read: if isAdmin(); allow create: if isAdmin() && request.resource.data.actor == request.auth.uid; }
+    match /{document=**} { allow read, write: if false; }
+  }
+}

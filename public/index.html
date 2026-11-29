@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>InteractUp Reimagined: The Stage</title>
+<meta name="description" content="Pick who you are, step onto the stage and find your voice. A redesign of InteractUp, India’s student-led leadership and public speaking community.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=DM+Sans:wght@400;500;700&display=swap">
+<style>
+:root{--curtain:#1a1033;--floor:#0e0a1f;--spot:#ffd166;--chalk:#f6f1ff;--coral:#ff6b6b;--mist:#b8aedb;--line:#3a2d66;
+--head:'Bricolage Grotesque',system-ui,sans-serif;--body:'DM Sans',system-ui,sans-serif;color-scheme:dark;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-behavior:smooth;scroll-padding-top:72px;background:var(--floor)}
+body{margin:0;background:var(--floor);color:var(--chalk);font:400 1.05rem/1.6 var(--body)}
+h1,h2,h3{font-family:var(--head);line-height:1.08;margin:0 0 .5em;letter-spacing:-.02em}
+h1{font-size:clamp(2.6rem,8vw,6rem);font-weight:800;max-width:14ch}
+h2{font-size:clamp(1.9rem,4.5vw,3rem);font-weight:700}
+h3{font-size:1.25rem;font-weight:700}
+p{max-width:62ch;margin:0 0 1em;color:#d9d2f0}
+a{color:var(--spot)}
+:focus-visible{outline:3px solid var(--spot);outline-offset:3px}
+.skip{position:absolute;left:-999px}.skip:focus{left:8px;top:8px;background:var(--spot);color:#000;padding:8px;z-index:99}
+nav{position:sticky;top:0;z-index:20;display:flex;gap:18px;align-items:center;padding:12px 5vw;background:rgba(14,10,31,.88);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav b{font:800 1.15rem var(--head);margin-right:auto}
+nav a{color:var(--chalk);text-decoration:none;font-size:.95rem}
+nav a:hover{color:var(--spot)}nav a.btn:hover{color:#1a1033}
+@media(max-width:700px){nav a.hide{display:none}}
+main{display:flex;flex-direction:column}
+section{padding:72px 5vw;border-top:1px solid var(--line)}
+.btn{display:inline-block;border:0;border-radius:999px;padding:14px 26px;font:700 1rem var(--body);cursor:pointer;background:var(--spot);color:#1a1033;text-decoration:none}
+.btn.ghost{background:transparent;color:var(--chalk);border:2px solid var(--mist)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+#hero{order:0;position:relative;min-height:88vh;display:flex;flex-direction:column;justify-content:center;overflow:hidden;border:0;background:radial-gradient(ellipse at 70% 0,#2b1a5c 0,var(--floor) 65%)}
+#stage{position:absolute;inset:0;width:100%;height:100%}
+#hero>*:not(canvas){position:relative}
+.who{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0}
+.who button{border:2px solid var(--mist);background:transparent;color:var(--chalk);border-radius:999px;padding:10px 18px;font:500 1rem var(--body);cursor:pointer}
+.who button[aria-pressed=true]{background:var(--chalk);color:var(--curtain);border-color:var(--chalk);font-weight:700}
+.steps{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;align-items:end;margin-top:36px}
+.step{background:var(--curtain);border-top:4px solid var(--spot);padding:18px;border-radius:4px 4px 0 0}
+.step:nth-child(1){min-height:150px}.step:nth-child(2){min-height:190px}.step:nth-child(3){min-height:230px}.step:nth-child(4){min-height:270px}.step:nth-child(5){min-height:310px;border-color:var(--coral)}
+.step p{font-size:.95rem;margin:0}
+@media(max-width:800px){.steps{grid-template-columns:1fr}.step{min-height:0!important}}
+.booth{display:grid;grid-template-columns:1fr 1fr;gap:32px}
+@media(max-width:800px){.booth{grid-template-columns:1fr}}
+.panel{background:var(--curtain);border-radius:20px;padding:26px;border:1px solid var(--line)}
+#topic{font:700 1.6rem/1.2 var(--head);min-height:2.4em}
+#wave{width:100%;height:90px;display:block;background:var(--floor);border-radius:10px}
+#clock{font:800 3rem var(--head);color:var(--spot)}
+#live{min-height:3em;color:var(--mist);font-size:.95rem}
+.score{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:14px}
+.score div{border-left:4px solid var(--spot);padding-left:12px}
+.score b{display:block;font:800 2rem var(--head)}
+.ladder{list-style:none;padding:0;margin:0 0 16px;display:flex;flex-wrap:wrap;gap:8px}
+.ladder li{padding:8px 14px;border-radius:999px;border:2px solid var(--line);color:var(--mist)}
+.ladder li.on{background:var(--spot);color:#1a1033;border-color:var(--spot);font-weight:700}
+#feed{min-height:3em;color:var(--mist)}
+.opts{display:flex;flex-direction:column;gap:10px;max-width:520px}
+.opts button{text-align:left;border:2px solid var(--line);background:var(--curtain);color:var(--chalk);border-radius:12px;padding:12px 16px;font:500 1rem var(--body);cursor:pointer}
+.opts button:hover{border-color:var(--spot)}
+.nums{display:flex;flex-wrap:wrap;gap:40px 64px}
+.nums b{display:block;font:800 clamp(2.6rem,7vw,4.6rem) var(--head);color:var(--spot);line-height:1}
+.evt{display:flex;justify-content:space-between;gap:16px;padding:16px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.evt em{font-style:normal;color:var(--coral);font-weight:700}
+form{display:grid;gap:14px;max-width:560px}
+label{font-weight:700;font-size:.95rem}
+input,select,textarea{width:100%;margin-top:6px;padding:12px;border-radius:10px;border:2px solid var(--line);background:var(--curtain);color:var(--chalk);font:inherit}
+.err{color:var(--coral);min-height:1.4em;margin:0}
+.hp{position:absolute;left:-9999px}
+footer{padding:36px 5vw;border-top:1px solid var(--line);color:var(--mist);font-size:.95rem}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<nav aria-label="Main"><b>InteractUp</b><a href="#booth">Speaker booth</a><a class="hide" href="#streak">Streak arena</a><a class="hide" href="#circles">Find your circle</a><a class="hide" href="#events">Events</a><a href="#contact" class="btn" style="padding:8px 18px">Partner with us</a></nav>
+
+<main id="main">
+<section id="hero">
+<canvas id="stage" aria-hidden="true"></canvas>
+<p style="color:var(--spot);font-weight:700;margin-bottom:10px">India’s student-led leadership and public speaking community</p>
+<h1>Nervous today. On stage tomorrow.</h1>
+<p id="sub" style="font-size:1.2rem">Pick who you are and the page will rearrange itself around what you came for.</p>
+<div class="who" role="group" aria-label="I am a">
+<button data-p="student">Student</button><button data-p="college">College</button><button data-p="brand">Brand or company</button><button data-p="community">Community member</button>
+</div>
+<div><a id="cta" class="btn" href="#booth">Try the 30-second booth</a></div>
+</section>
+
+<section id="sec-journey">
+<h2>Five steps from silent to leading</h2>
+<p>Every InteractUp initiative sits on one of these steps. Start where you are.</p>
+<div class="steps">
+<div class="step"><h3>Nervous talker</h3><p>Join a free peer circle and say one sentence out loud.</p></div>
+<div class="step"><h3>Speaker</h3><p>Weekly fluency batches of four people build calm delivery.</p></div>
+<div class="step"><h3>Debater</h3><p>Impromptu clashes teach you to think in structure under a timer.</p></div>
+<div class="step"><h3>Builder</h3><p>Pitch an idea at the Startup Launchpad and find co-founders.</p></div>
+<div class="step"><h3>Leader</h3><p>Join the National Core Committee and run initiatives.</p></div>
+</div>
+</section>
+
+<section id="sec-booth"><span id="booth" class="sr"></span>
+<h2>The 30-second speaker booth</h2>
+<p>Get a random topic, speak for thirty seconds and see your pace, filler words and voice activity. Everything runs in your browser; your audio is never uploaded.</p>
+<div class="booth">
+<div class="panel">
+<div id="topic" aria-live="polite">Press start to get your topic.</div>
+<canvas id="wave" aria-label="Live voice waveform" role="img"></canvas>
+<div id="clock" aria-live="off">30</div>
+<p id="live" aria-live="polite">Your words appear here if your browser supports live transcription.</p>
+<button id="go" class="btn">Start the 30-second challenge</button>
+</div>
+<div class="panel" id="res" hidden>
+<h3>Your diagnostic</h3>
+<div class="score">
+<div><b id="r1">-</b>Fluency</div><div><b id="r2">-</b>Topic match</div>
+<div><b id="r3">-</b>Words per minute</div><div><b id="r4">-</b>Filler words</div>
+</div>
+<p style="margin-top:16px" id="rnote"></p>
+<button id="again" class="btn ghost">Try another topic</button>
+</div>
+</div>
+</section>
+
+<section id="sec-streak"><span id="streak" class="sr"></span>
+<h2>Streak arena</h2>
+<p>Win debates and competitions to climb. A loss only pauses your streak; your level is never taken away.</p>
+<ol class="ladder" id="ladder"></ol>
+<p id="feed" aria-live="polite">Press Win or Lose to see how the ladder behaves.</p>
+<button class="btn" id="win">Win a match</button> <button class="btn ghost" id="lose">Lose a match</button> <button class="btn ghost" id="reset">Reset</button>
+<p style="margin-top:18px">Real certificates carry a verification ID that employers can check. That lookup needs a server, so it is specified in the design documents and not part of this static build.</p>
+</section>
+
+<section id="sec-circles"><span id="circles" class="sr"></span>
+<h2>Find your circle</h2>
+<p>Three quick questions point you to the initiatives that fit.</p>
+<div id="quiz" class="opts" aria-live="polite"></div>
+</section>
+
+<section id="sec-impact">
+<h2>The community so far</h2>
+<div class="nums">
+<div><b data-n="5000">0</b>active members</div>
+<div><b data-n="45">0</b>institutions</div>
+<div><b data-n="14">0</b>initiatives</div>
+<div><b data-n="300">0</b>students past stage fear</div>
+</div>
+<p style="margin-top:28px">Figures come from the current InteractUp website and should be confirmed by the team before launch.</p>
+</section>
+
+<section id="sec-events"><span id="events" class="sr"></span>
+<h2>What’s on</h2>
+<p>Sample listings. In the full build, admins publish live events from the console.</p>
+<div id="evlist"></div>
+</section>
+
+<section id="sec-contact"><span id="contact" class="sr"></span>
+<h2>Partner with InteractUp</h2>
+<p>Colleges, companies and community groups: tell us what you have in mind and we will reply on WhatsApp.</p>
+<form id="f" novalidate>
+<label>Your name<input id="n" autocomplete="name" maxlength="80"></label>
+<label>Email<input id="e" type="email" autocomplete="email" maxlength="120"></label>
+<label>College or company<input id="o" maxlength="100"></label>
+<label>I am writing about<select id="t"><option>A campus event</option><option>A sponsorship</option><option>A partnership</option><option>Something else</option></select></label>
+<label>Message<textarea id="m" rows="4" maxlength="500"></textarea></label>
+<input class="hp" id="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+<p class="err" id="err" role="alert"></p>
+<button class="btn" type="submit">Prepare my WhatsApp message</button>
+<p id="ok" aria-live="polite"></p>
+</form>
+</section>
+</main>
+<footer>InteractUp Reimagined, a Round 1 entry by team Alcaraz. Built for the InteractUp National Hackathon.</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+/* Set your Firebase project id to store enquiries and load live events. Leave as is to run in demo mode. */
+const FB={projectId:'interactup-alcaraz',apiKey:'AIzaSyDuL2gVC9x5gOK44esrvfksUUcRZzq0weY'};const LIVE=FB.projectId!=='interactup-alcaraz';const KEY=LIVE&&FB.apiKey!=='AIzaSyDuL2gVC9x5gOK44esrvfksUUcRZzq0weY'?'?key='+FB.apiKey:'';
+const rm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* persona */
+const P={
+ student:{o:['booth','journey','streak','circles','events','impact','contact'],t:'Try the 30-second booth',h:'#booth',s:'Find your voice before your first real stage.'},
+ college:{o:['impact','events','contact','journey','circles','booth','streak'],t:'Bring InteractUp to your campus',h:'#contact',s:'Free workshops, debates and leadership programmes for your students.'},
+ brand:{o:['impact','events','streak','contact','journey','circles','booth'],t:'Start a partnership',h:'#contact',s:'Reach thousands of ambitious students through events they actually want to attend.'},
+ community:{o:['circles','events','journey','booth','streak','impact','contact'],t:'Find your circle',h:'#circles',s:'Meet peers, join weekend debates and build something together.'}};
+function setP(k){
+ const c=P[k];c.o.forEach((id,i)=>{const s=$('#sec-'+id);if(s)s.style.order=i+1});
+ $('#cta').textContent=c.t;$('#cta').href=c.h;$('#sub').textContent=c.s;
+ document.querySelectorAll('.who button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===k));
+ try{localStorage.setItem('iu-persona',k)}catch(e){}
+}
+document.querySelectorAll('.who button').forEach(b=>b.onclick=()=>setP(b.dataset.p));
+let saved='student';try{saved=localStorage.getItem('iu-persona')||'student'}catch(e){}
+setP(P[saved]?saved:'student');
+
+/* counters */
+const io=new IntersectionObserver(es=>es.forEach(en=>{if(!en.isIntersecting)return;io.unobserve(en.target);
+ const to=+en.target.dataset.n;if(rm){en.target.textContent=to.toLocaleString('en-IN')+'+';return}
+ let t0=null;const f=ts=>{t0=t0||ts;const k=Math.min((ts-t0)/1200,1);en.target.textContent=Math.round(to*k).toLocaleString('en-IN')+(k===1?'+':'');if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)}),{threshold:.6});
+document.querySelectorAll('[data-n]').forEach(n=>io.observe(n));
+
+/* speaker booth */
+const topics=['Should college attendance be optional?','Is social media making us lonelier?','The best advice I ignored','Why every student should learn to cook','A rule I would change at my college','Is failing at a startup worth it?'];
+let tp='',stream,ac,an,rec,tick,raf,left=30,voiced=0,frames=0,said='',running=false;
+const wave=$('#wave'),wx=wave.getContext('2d');
+async function start(){
+ if(running)return;
+ tp=topics[Math.floor(Math.random()*topics.length)];$('#topic').textContent=tp;$('#res').hidden=true;
+ try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}
+ catch(e){$('#live').textContent='Microphone access is blocked. Allow it in your browser’s site settings and press start again.';return}
+ running=true;$('#go').disabled=true;said='';voiced=0;frames=0;left=30;$('#clock').textContent=left;
+ ac=new (window.AudioContext||window.webkitAudioContext)();an=ac.createAnalyser();an.fftSize=256;ac.createMediaStreamSource(stream).connect(an);
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(SR){rec=new SR();rec.continuous=true;rec.interimResults=true;rec.lang='en-IN';
+  rec.onresult=ev=>{let a='',b='';for(let i=0;i<ev.results.length;i++){(ev.results[i].isFinal?(a+=ev.results[i][0].transcript+' '):(b+=ev.results[i][0].transcript))}said=a;$('#live').textContent=(a+b).trim()||'Listening…'};
+  rec.onerror=()=>{};try{rec.start()}catch(e){}}
+ else $('#live').textContent='Live transcription is not supported in this browser, so only voice activity is measured.';
+ const d=new Uint8Array(an.frequencyBinCount);
+ const draw=()=>{an.getByteFrequencyData(d);const w=wave.width=wave.clientWidth,h=wave.height=90;wx.clearRect(0,0,w,h);let s=0;
+  const n=48,bw=w/n;for(let i=0;i<n;i++){const v=d[i]/255;s+=v;wx.fillStyle=i%2?'#ffd166':'#ff6b6b';wx.fillRect(i*bw+2,h-v*h,bw-4,v*h)}
+  frames++;if(s/n>.08)voiced++;raf=requestAnimationFrame(draw)};draw();
+ tick=setInterval(()=>{left--;$('#clock').textContent=left;if(left<=0)finish()},1000);
+}
+function finish(){
+ clearInterval(tick);cancelAnimationFrame(raf);try{rec&&rec.stop()}catch(e){}
+ stream.getTracks().forEach(t=>t.stop());ac.close();running=false;$('#go').disabled=false;
+ const txt=said.trim(),words=txt?txt.split(/\s+/).length:0,wpm=words*2;
+ const fill=(txt.match(/\b(um+|uh+|like|basically|actually|you know)\b/gi)||[]).length;
+ const kws=tp.toLowerCase().replace(/[^a-z ]/g,'').split(' ').filter(w=>w.length>3);
+ const hits=kws.filter(k=>txt.toLowerCase().includes(k)).length;
+ const vr=frames?voiced/frames:0;let flu,rel,pace;
+ if(words>0){pace=Math.abs(wpm-140);flu=Math.max(0,Math.round(100-pace*.5-fill*4)*.6+vr*40);rel=Math.round(hits/Math.max(1,kws.length)*100)}
+ $('#r1').textContent=Math.round(words>0?flu:vr*100);
+ $('#r2').textContent=words>0?rel+'%':'n/a';$('#r3').textContent=words>0?wpm:'n/a';$('#r4').textContent=words>0?fill:'n/a';
+ $('#rnote').textContent=words>0?'A pace of 120 to 160 words per minute sounds natural. These scores are friendly coaching feedback, not an exam.':'No words were transcribed, so the fluency score shows how much of the 30 seconds you were speaking.';
+ $('#res').hidden=false;
+}
+$('#go').onclick=start;$('#again').onclick=()=>{$('#res').hidden=true;start()};
+
+/* streak */
+const L=['Newcomer','Speaker','Debater','Finalist','National leader'];let wins=0,str=0;
+function drawL(){const lv=Math.min(L.length-1,Math.floor(wins/2));$('#ladder').replaceChildren(...L.map((n,i)=>{const li=document.createElement('li');li.textContent=n;if(i===lv)li.className='on';return li}))}
+$('#win').onclick=()=>{wins++;str++;drawL();$('#feed').textContent='Win recorded. Streak: '+str+'. Total wins: '+wins+'.'};
+$('#lose').onclick=()=>{$('#feed').textContent='Streak paused at '+str+'. Your level stays; the next win picks up from here.'};
+$('#reset').onclick=()=>{wins=0;str=0;drawL();$('#feed').textContent='Simulator reset.'};drawL();
+
+/* circles */
+const Q=[
+ {q:'Who are you?',o:[['College student',['speak','wellness']],['MBA, CA or finance',['case','brand']],['Early-stage founder',['startup','brand']],['Working professional',['brand','case']],['Writer, actor or artist',['speak','wellness']]]},
+ {q:'What do you want most?',o:[['Speak without fear',['speak']],['A stronger LinkedIn presence',['brand']],['Real friends and support',['wellness']],['Case and valuation skills',['case']],['Pitch and raise for an idea',['startup']]]},
+ {q:'How much time can you give?',o:[['Every week',['speak','case','startup']],['Every two weeks',['brand','case']],['Weekends only',['wellness','speak']]]}];
+const IN={speak:['Fluency chapters','Small weekly batches that build calm, impromptu speaking.'],wellness:['Connect Circle','Supportive peer chapters where strangers become friends.'],case:['Mind Nutrients','Study a framework, then teach it in ten minutes.'],startup:['Startup Launchpad','Co-founder matching and weekend pitch showcases.'],brand:['Personal branding network','Turn your wins into posts and professional connections.']};
+let qi=0,sc={};
+function quiz(){const box=$('#quiz');box.replaceChildren();
+ if(qi>=Q.length){const top=Object.entries(sc).sort((a,b)=>b[1]-a[1]).slice(0,2);
+  const h=document.createElement('h3');h.textContent='Your best matches';box.append(h);
+  top.forEach(([k])=>{const d=document.createElement('p');d.textContent=IN[k][0]+': '+IN[k][1];box.append(d)});
+  const a=document.createElement('a');a.className='btn';a.textContent='Join on WhatsApp';a.href='https://chat.whatsapp.com/HrgxdxPQEn9DAlp4PFH6d0';a.rel='noopener';a.target='_blank';
+  const r=document.createElement('button');r.className='btn ghost';r.textContent='Start over';r.onclick=()=>{qi=0;sc={};quiz()};box.append(a,r);return}
+ const h=document.createElement('h3');h.textContent=(qi+1)+' of '+Q.length+': '+Q[qi].q;box.append(h);
+ Q[qi].o.forEach(([l,tags])=>{const b=document.createElement('button');b.textContent=l;b.onclick=()=>{tags.forEach(t=>sc[t]=(sc[t]||0)+1);qi++;quiz()};box.append(b)})}
+quiz();
+
+/* events */
+const SAMPLE=[['Impromptu debate night','Weekend session','Open'],['Fluency chapters, Mon and Wed','Batches capped at four','2 slots left'],['University immersion, New Delhi','Pedagogy and market sprints','Upcoming'],['Mind Nutrients showcase','Invite only; apply first','Applications open']];
+function showEv(list){$('#evlist').replaceChildren();list.forEach(([t,d,s])=>{
+ const r=document.createElement('div');r.className='evt';const l=document.createElement('div');const h=document.createElement('h3');h.textContent=t;h.style.margin=0;const p=document.createElement('span');p.textContent=d;p.style.color='var(--mist)';l.append(h,p);
+ const e=document.createElement('em');e.textContent=s;r.append(l,e);$('#evlist').append(r)})}
+showEv(SAMPLE);
+if(LIVE)fetch(`https://firestore.googleapis.com/v1/projects/${FB.projectId}/databases/(default)/documents/events${KEY}`).then(r=>r.json()).then(j=>{const L=(j.documents||[]).map(d=>{const f=d.fields||{};return [f.title?.stringValue||'',f.description?.stringValue||'',f.status?.stringValue||'']}).filter(x=>x[0]);if(L.length)showEv(L)}).catch(()=>{});
+
+/* contact form */
+$('#f').onsubmit=ev=>{ev.preventDefault();const g=i=>$(i).value.trim();
+ const err=m=>{$('#err').textContent=m;return false};
+ if($('#hp').value)return $('#ok').textContent='Thanks, we will be in touch.';
+ if(g('#n').length<2)return err('Enter your name.');
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(g('#e')))return err('Enter a valid email address, like name@college.edu.');
+ if(g('#m').length<10)return err('Write at least 10 characters so we know how to help.');
+ $('#err').textContent='';
+ const msg='Hi InteractUp, I am '+g('#n')+(g('#o')?' from '+g('#o'):'')+'. I am writing about: '+$('#t').value+'. '+g('#m')+' (Email: '+g('#e')+')';
+ const a=document.createElement('a');a.className='btn';a.textContent='Open WhatsApp to send';a.target='_blank';a.rel='noopener';a.href='https://wa.me/918383848516?text='+encodeURIComponent(msg);
+ if(LIVE){const S=v=>({stringValue:v});fetch(`https://firestore.googleapis.com/v1/projects/${FB.projectId}/databases/(default)/documents/enquiries${KEY}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{type:S($('#t').value),name:S(g('#n')),org:S(g('#o')),email:S(g('#e')),message:S(g('#m')),status:S('new'),createdAt:{timestampValue:new Date().toISOString()}}})}).then(r=>{if(!r.ok)throw 0;$('#ok').replaceChildren('Thanks, your enquiry is saved and the team will reply. You can also message us on WhatsApp: ',a)}).catch(()=>$('#ok').replaceChildren('Could not save your message. Send it on WhatsApp instead: ',a))}
+ else $('#ok').replaceChildren('Your message is ready. ',a);
+};
+
+/* 3D stage */
+(function(){
+ if(rm||!window.THREE)return;
+ try{
+  const cv=$('#stage'),R=new THREE.WebGLRenderer({canvas:cv,alpha:true,antialias:true});
+  const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(50,1,.1,100);cam.position.set(0,1.5,9);cam.lookAt(0,0.5,0);
+  const cone=new THREE.Mesh(new THREE.ConeGeometry(2.4,8,48,1,true),new THREE.MeshBasicMaterial({color:0xffd166,transparent:true,opacity:.13,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,depthWrite:false}));
+  cone.position.set(2.6,2.2,0);sc.add(cone);
+  const disc=new THREE.Mesh(new THREE.CylinderGeometry(2.4,2.4,.15,64),new THREE.MeshBasicMaterial({color:0x2e1f5e}));disc.position.set(2.6,-1.8,0);sc.add(disc);
+  const N=700,pos=new Float32Array(N*3);
+  for(let i=0;i<N;i++){const a=Math.random()*6.283,r=4+Math.random()*6;pos[i*3]=Math.cos(a)*r;pos[i*3+1]=-2+Math.random()*4;pos[i*3+2]=Math.sin(a)*r-2}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  const pts=new THREE.Points(g,new THREE.PointsMaterial({color:0xb8aedb,size:.07}));sc.add(pts);
+  let mx=0,vis=true;
+  addEventListener('pointermove',e=>{mx=(e.clientX/innerWidth-.5)*2});
+  new IntersectionObserver(es=>vis=es[0].isIntersecting).observe($('#hero'));
+  const rs=()=>{const w=cv.clientWidth,h=cv.clientHeight;R.setPixelRatio(Math.min(devicePixelRatio,1.5));R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()};
+  addEventListener('resize',rs);rs();
+  const loop=t=>{requestAnimationFrame(loop);if(!vis)return;pts.rotation.y=t*.00006;cone.rotation.z=Math.sin(t*.0008)*.05+mx*-.06;cam.position.x=mx*.8;cam.lookAt(0,.5,0);R.render(sc,cam)};
+  requestAnimationFrame(loop);
+ }catch(e){}
+})();
+</script>
+</body>
+</html>
